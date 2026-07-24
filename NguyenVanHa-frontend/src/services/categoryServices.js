@@ -44,31 +44,42 @@ const categoryServices = {
     },
     updateCategory: async (id, payload) => {
         try {
-            const data = await axiosClient.put(`/categories/${id}`, payload);
+            const token = localStorage.getItem('admin_token');
+            const data = await axiosClient.put(`/categories/${id}`, payload, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
             return data;
         } catch (error) {
             console.error('Lỗi khi cập nhật danh mục:', error);
             throw error;
         }
     },
-    softDeleteCategory: async (id) => {
-        try {
-            const data = await axiosClient.delete(`/categories/${id}`);
-            return data;
-        } catch (error) {
-            console.error('Lỗi khi xóa danh mục:', error);
-            throw error;
-        }
-    },
+
     createCategory: async (payload) => {
         try {
-            const data = await axiosClient.post('/categories', payload);
+            const token = localStorage.getItem('admin_token');
+            const data = await axiosClient.post('/categories', payload, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
             return data;
         } catch (error) {
             console.error('Lỗi khi tạo danh mục:', error);
             throw error;
         }
     },
+    softDeleteCategory: async (id) => {
+        try {
+            const token = localStorage.getItem('admin_token');
+            const data = await axiosClient.delete(`/categories/${id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            return data;
+        } catch (error) {
+            console.error('Lỗi khi xóa danh mục:', error);
+            throw error;
+        }
+    },
+
 };
 
 export default categoryServices;

@@ -53,7 +53,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ══ CATEGORY ICON TABS ══ */}
+      {/* CATEGORY ICON TABS  */}
       <section className="bg-white border-t border-b border-borderCustom">
         <div className="max-w-[1200px] mx-auto flex justify-center">
           {categoryIcons.map((cat, i) => (
@@ -71,7 +71,7 @@ export default function HomePage() {
         </div>
       ) : (
         <>
-          {/* ══ SẢN PHẨM MỚI ══ */}
+          {/*SP mới*/}
           <section className="max-w-[1200px] mx-auto py-10 px-6">
             <h2 className="text-[1.5rem] font-normal text-dark mb-6">🆕 Sản Phẩm Mới</h2>
             {newProducts.length > 0 ? (
@@ -81,7 +81,7 @@ export default function HomePage() {
             )}
           </section>
 
-          {/* ══ SẢN PHẨM SALE ══ */}
+          {/* SP sale  */}
           <section className="bg-white py-10">
             <div className="max-w-[1200px] mx-auto px-6">
               <h2 className="text-[1.5rem] font-normal text-dark mb-6">🔥 Sản Phẩm Sale</h2>
@@ -93,7 +93,7 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* ══ SẢN PHẨM HOT ══ */}
+          {/* SP hot */}
           <section className="max-w-[1200px] mx-auto py-10 px-6">
             <h2 className="text-[1.5rem] font-normal text-dark mb-6">⭐ Sản Phẩm Hot</h2>
             {hotProducts.length > 0 ? (

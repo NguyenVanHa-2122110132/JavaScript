@@ -20,6 +20,19 @@ function slugify(text) {
 export default function EditProductPage() {
     const router = useRouter();
     const { id } = useParams();
+    // Kiểm tra đăng nhập và quyền admin
+    useEffect(() => {
+        const userData = localStorage.getItem('admin_user');
+        const token = localStorage.getItem('admin_token');
+        if (!userData || !token) {
+            router.push('/admin/login');
+            return;
+        }
+        const user = JSON.parse(userData);
+        if (!['admin', 'Admin', 'Editor'].includes(user.role)) {
+            router.push('/admin');
+        }
+    }, []);
     const fileInputRef = useRef(null);
 
     const [form, setForm] = useState(null);

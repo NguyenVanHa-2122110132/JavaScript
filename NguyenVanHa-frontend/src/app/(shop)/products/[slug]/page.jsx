@@ -35,6 +35,6 @@ export default function ProductDetailPage() {
     </div>
   );
 
-  // ✅ Truyền props product xuống ProductDetail
+  //  Truyền props product xuống ProductDetail
   return <ProductDetail product={product} />;
 }

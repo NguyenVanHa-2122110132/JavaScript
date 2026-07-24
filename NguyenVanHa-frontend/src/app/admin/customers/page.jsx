@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import axiosClient from '@/lib/axiosClient';
 
 export default function CustomersPage() {
+    const router = useRouter();
     const [customers, setCustomers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -59,12 +61,13 @@ export default function CustomersPage() {
                                     <th className="text-left px-4 py-3 text-xs text-muted font-semibold">Địa chỉ</th>
                                     <th className="text-left px-4 py-3 text-xs text-muted font-semibold">Ngày sinh</th>
                                     <th className="text-left px-4 py-3 text-xs text-muted font-semibold">Ngày tạo</th>
+                                    <th className="px-4 py-3"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {customers.length === 0 ? (
                                     <tr>
-                                        <td colSpan={7} className="text-center py-10 text-muted text-sm">
+                                        <td colSpan={8} className="text-center py-10 text-muted text-sm">
                                             Không có khách hàng nào
                                         </td>
                                     </tr>
@@ -95,6 +98,13 @@ export default function CustomersPage() {
                                             <td className="px-4 py-3 text-muted">{c.birthday || '—'}</td>
                                             <td className="px-4 py-3 text-muted">
                                                 {c.created_at ? new Date(c.created_at).toLocaleDateString('vi-VN') : '—'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <button
+                                                    onClick={() => router.push(`/admin/customers/${c.id}/orders?name=${encodeURIComponent(c.name || '')}`)}
+                                                    className="text-blue-500 hover:underline text-xs whitespace-nowrap">
+                                                    Xem đơn hàng
+                                                </button>
                                             </td>
                                         </tr>
                                     ))

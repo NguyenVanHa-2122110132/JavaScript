@@ -1,11 +1,13 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import authServices from '@/services/authServices';
 
-export default function LoginPage() {
+function LoginPageContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const redirectTo = searchParams.get('redirect') || '/';
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [remember, setRemember] = useState(false);
@@ -27,7 +29,7 @@ export default function LoginPage() {
                 sessionStorage.setItem('token', res.access_token);
                 sessionStorage.setItem('user', JSON.stringify(res.data));
             }
-            router.push('/');
+            router.push(redirectTo);
             router.refresh();
         } catch (err) {
             setError(err.response?.data?.message || 'Email hoặc mật khẩu không đúng');
@@ -35,6 +37,7 @@ export default function LoginPage() {
             setLoading(false);
         }
     };
+
 
     return (
         <>
@@ -280,5 +283,13 @@ export default function LoginPage() {
                 </div>
             </div>
         </>
+    );
+}
+
+export default function LoginPage() {
+    return (
+        <Suspense fallback={null}>
+            <LoginPageContent />
+        </Suspense>
     );
 }

@@ -19,6 +19,19 @@ function slugify(text) {
 
 export default function NewProductPage() {
     const router = useRouter();
+    // Kiểm tra đăng nhập và quyền admin
+    useEffect(() => {
+        const userData = localStorage.getItem('admin_user');
+        const token = localStorage.getItem('admin_token');
+        if (!userData || !token) {
+            router.push('/admin/login');
+            return;
+        }
+        const user = JSON.parse(userData);
+        if (!['admin', 'Admin', 'Editor'].includes(user.role)) {
+            router.push('/admin');
+        }
+    }, []);
     const fileInputRef = useRef(null);
 
     const [form, setForm] = useState({
@@ -38,6 +51,7 @@ export default function NewProductPage() {
     const [categories, setCategories] = useState([]);
     const [brands, setBrands] = useState([]);
     const [saving, setSaving] = useState(false);
+    const [errors, setErrors] = useState({});
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -60,11 +74,24 @@ export default function NewProductPage() {
         setImageFile(file);
         setImagePreview(URL.createObjectURL(file));
     };
+    const validate = () => {
+        const newErrors = {};
+        if (!form.product_name.trim()) newErrors.product_name = 'Tên sản phẩm không được để trống.';
+        if (!form.price || Number(form.price) <= 0) newErrors.price = 'Giá phải là số lớn hơn 0.';
+        if (!form.cat_id) newErrors.cat_id = 'Vui lòng chọn danh mục.';
+        return newErrors;
+    };
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const newErrors = validate();
+        if (Object.keys(newErrors).length > 0) {
+            setErrors(newErrors);
+            return;
+        }
         setSaving(true);
-        setError('');
+        setErrors({})
         try {
             const formData = new FormData();
             Object.entries(form).forEach(([key, val]) => {
@@ -75,9 +102,10 @@ export default function NewProductPage() {
             await productServices.createProduct(formData);
             router.push('/admin/products');
         } catch (err) {
-            const msg = err?.response?.data?.errors
-                ? Object.values(err.response.data.errors).flat().join(', ')
-                : 'Tạo sản phẩm thất bại.';
+            const errs = err?.response?.data?.errors;
+            const msg = errs
+                ? Object.values(errs).flat().join(', ')
+                : err?.response?.data?.message || 'Tạo sản phẩm thất bại.';
             setError(msg);
         } finally {
             setSaving(false);
@@ -91,13 +119,15 @@ export default function NewProductPage() {
 
             <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 space-y-4">
 
-                {/* Tên & Slug */}
                 <div>
                     <label className="block text-sm font-medium text-dark mb-1">Tên sản phẩm</label>
                     <input type="text" name="product_name" value={form.product_name}
-                        onChange={handleChange} required
-                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold" />
+                        onChange={handleChange}
+                        className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none ${errors.product_name ? 'border-red-400' : 'border-gray-200 focus:border-gold'
+                            }`} />
+                    {errors.product_name && <p className="text-red-500 text-xs mt-1">{errors.product_name}</p>}
                 </div>
+
                 <div>
                     <label className="block text-sm font-medium text-dark mb-1">Slug</label>
                     <input type="text" name="slug" value={form.slug}
@@ -133,39 +163,47 @@ export default function NewProductPage() {
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-dark mb-1">Danh mục</label>
-                        <select name="cat_id" value={form.cat_id} onChange={handleChange} required
-                            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold">
+                        <select name="cat_id" value={form.cat_id} onChange={handleChange}
+                            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none ${errors.cat_id ? 'border-red-400' : 'border-gray-200 focus:border-gold'
+                                }`}>
                             <option value="">-- Chọn danh mục --</option>
                             {categories.map(c => <option key={c.id} value={c.id}>{c.category_name}</option>)}
                         </select>
+                        {errors.cat_id && <p className="text-red-500 text-xs mt-1">{errors.cat_id}</p>}
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-dark mb-1">Thương hiệu</label>
                         <select name="brand_id" value={form.brand_id} onChange={handleChange}
                             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold">
                             <option value="">-- Không có --</option>
-                            {brands.map(b => <option key={b.id} value={b.id}>{b.brand_name}</option>)}
+                            {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)} {/* ✅ sửa b.brand_name → b.name */}
                         </select>
                     </div>
                 </div>
 
-                {/* Giá */}
+                {/* Giá & Giá sale */}
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-dark mb-1">Giá</label>
                         <input type="number" name="price" value={form.price}
-                            onChange={handleChange} required min={0}
-                            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold" />
+                            onChange={handleChange} min={0}
+                            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none ${errors.price ? 'border-red-400' : 'border-gray-200 focus:border-gold'
+                                }`} />
+                        {errors.price && <p className="text-red-500 text-xs mt-1">{errors.price}</p>}
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-dark mb-1">Giá sale</label>
                         <input type="number" name="sale_price" value={form.sale_price}
                             onChange={handleChange} min={0}
-                            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold" />
+                            disabled={String(form.is_on_sale) === '0'}
+                            className={`w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold ${String(form.is_on_sale) === '0' ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : ''
+                                }`} />
+                        {String(form.is_on_sale) === '0' && (
+                            <p className="text-xs text-gray-400 mt-1">Bật "Đang sale" để nhập giá sale</p>
+                        )}
                     </div>
                 </div>
 
-                {/* Số lượng */}
                 <div>
                     <label className="block text-sm font-medium text-dark mb-1">Số lượng</label>
                     <input type="number" name="qty" value={form.qty}
@@ -173,7 +211,6 @@ export default function NewProductPage() {
                         className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold" />
                 </div>
 
-                {/* Mô tả */}
                 <div>
                     <label className="block text-sm font-medium text-dark mb-1">Mô tả</label>
                     <textarea name="description" value={form.description}
@@ -181,7 +218,7 @@ export default function NewProductPage() {
                         className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gold" />
                 </div>
 
-                {/* Is on sale & Status */}
+                {/* Đang sale & Trạng thái */}
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-dark mb-1">Đang sale?</label>

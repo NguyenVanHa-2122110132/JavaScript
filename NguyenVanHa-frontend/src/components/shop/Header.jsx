@@ -1,13 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Menu from './Menu';
+import { getCartCount } from '@/utils/cart';
 import LogoutButton from '@/components/common/LogoutButton';
 
 export default function Header() {
     const pathname = usePathname();
+    const router = useRouter();
     const [isAuthenticated, setIsAuthenticated] = useState(null);
+    const [cartCount, setCartCount] = useState(0);
 
     useEffect(() => {
         try {
@@ -22,6 +25,20 @@ export default function Header() {
         }
     }, [pathname]);
 
+    useEffect(() => {
+        setCartCount(getCartCount());
+        const handleCartUpdate = () => setCartCount(getCartCount());
+        window.addEventListener('cartUpdated', handleCartUpdate);
+        return () => window.removeEventListener('cartUpdated', handleCartUpdate);
+    }, []);
+
+    const handleCartClick = (e) => {
+        if (!isAuthenticated) {
+            e.preventDefault();
+            router.push('/login?redirect=/cart');
+        }
+    };
+
     return (
         <header className="border-b border-borderCustom bg-white sticky top-0 z-40">
             <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -30,7 +47,14 @@ export default function Header() {
                 </Link>
                 <Menu />
                 <div className="flex items-center gap-4 text-sm">
-                    <Link href="/cart" className="relative">🛒</Link>
+                    <Link href="/cart" onClick={handleCartClick} className="relative">
+                        🛒
+                        {cartCount > 0 && (
+                            <span className="absolute -top-2 -right-2 bg-gold text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                                {cartCount}
+                            </span>
+                        )}
+                    </Link>
                     {isAuthenticated ? (
                         <div className="flex items-center gap-3">
                             <a href="/profile" className="flex items-center gap-2 hover:opacity-80">

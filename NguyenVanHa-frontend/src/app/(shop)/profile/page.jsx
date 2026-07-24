@@ -2,6 +2,25 @@
 import { useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import axiosClient from '@/lib/axiosClient';
+import orderServices from '@/services/orderServices';
+import Link from 'next/link';
+
+function OrderStatusBadge({ status }) {
+    const map = {
+        pending: { label: 'Chờ xác nhận', className: 'bg-yellow-50 text-yellow-600' },
+        processing: { label: 'Đang xử lý', className: 'bg-blue-50 text-blue-600' },
+        shipped: { label: 'Đang giao', className: 'bg-purple-50 text-purple-600' },
+        delivered: { label: 'Đã giao', className: 'bg-green-50 text-green-600' },
+        completed: { label: 'Hoàn thành', className: 'bg-green-50 text-green-600' },
+        cancelled: { label: 'Đã hủy', className: 'bg-red-50 text-red-500' },
+    };
+    const info = map[status] ?? { label: status, className: 'bg-gray-100 text-gray-500' };
+    return (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${info.className}`}>
+            {info.label}
+        </span>
+    );
+}
 
 export default function ProfilePage() {
     const [user, setUser] = useState(null);
@@ -9,6 +28,8 @@ export default function ProfilePage() {
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState('');
     const [error, setError] = useState('');
+    const [orders, setOrders] = useState([]);
+    const [ordersLoading, setOrdersLoading] = useState(true);
     const [form, setForm] = useState({
         name: '', phone: '', address: '', birthday: '', gender: '1', image: null,
     });
@@ -31,6 +52,22 @@ export default function ProfilePage() {
             }
         } catch (_) { }
     }, []);
+
+    useEffect(() => {
+        if (!user?.id) return;
+        const fetchOrders = async () => {
+            setOrdersLoading(true);
+            try {
+                const data = await orderServices.getOrdersByUser(user.id);
+                setOrders(data.data ?? data ?? []);
+            } catch (err) {
+                console.error('Lỗi khi lấy đơn hàng:', err);
+            } finally {
+                setOrdersLoading(false);
+            }
+        };
+        fetchOrders();
+    }, [user?.id]);
 
     const handleChange = (e) => {
         const { name, value, files } = e.target;
@@ -199,6 +236,7 @@ export default function ProfilePage() {
                                     <InfoRow label="Ngày sinh" value={user.birthday || '—'} />
                                     <InfoRow label="Giới tính" value={user.gender === 1 ? 'Nam' : 'Nữ'} />
                                 </div>
+
                                 <button onClick={() => setEditing(true)}
                                     className="self-start px-6 py-2 bg-gold text-white text-sm rounded-lg hover:opacity-90">
                                     Chỉnh sửa thông tin
@@ -207,6 +245,53 @@ export default function ProfilePage() {
                         )}
                     </div>
                 )}
+
+                {/* Đơn hàng đã đặt */}
+                <div className="bg-white border border-gray-100 rounded-2xl p-8 mt-8">
+                    <h2 className="text-xl font-bold text-dark mb-6">Đơn hàng đã đặt</h2>
+
+                    {ordersLoading ? (
+                        <p className="text-gray-400 text-sm">Đang tải đơn hàng...</p>
+                    ) : orders.length === 0 ? (
+                        <p className="text-gray-400 text-sm">Bạn chưa có đơn hàng nào.</p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b border-gray-100 text-left text-gray-400">
+                                        <th className="py-3 px-2 font-medium">Mã đơn</th>
+                                        <th className="py-3 px-2 font-medium">Ngày đặt</th>
+                                        <th className="py-3 px-2 font-medium">Tổng tiền</th>
+                                        <th className="py-3 px-2 font-medium">Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {orders.map((order) => (
+                                        <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50">
+                                            <td className="py-3 px-2">
+                                                <Link
+                                                    href={`/profile/orders/${order.id}`}
+                                                    className="text-gold font-medium hover:underline"
+                                                >
+                                                    #{order.id}
+                                                </Link>
+                                            </td>
+                                            <td className="py-3 px-2 text-gray-500">
+                                                {new Date(order.created_at).toLocaleDateString('vi-VN')}
+                                            </td>
+                                            <td className="py-3 px-2 font-medium text-dark">
+                                                {Number(order.total).toLocaleString('vi-VN')} đ
+                                            </td>
+                                            <td className="py-3 px-2">
+                                                <OrderStatusBadge status={order.status} />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
             </div>
         </ProtectedRoute>
     );

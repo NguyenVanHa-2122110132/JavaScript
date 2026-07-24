@@ -37,9 +37,8 @@ export default function AdminCategoriesPage() {
     }, [currentPage]);
 
     const handleEdit = (row) => {
-        router.push(`/admin/categories/edit?id=${row.id}`);
+        router.push(`/admin/categories/${row.id}/edit`);
     };
-
     const handleDelete = async (id) => {
         if (!confirm('Bạn có chắc muốn xóa danh mục này?')) return;
         try {

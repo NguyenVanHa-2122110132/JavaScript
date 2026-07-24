@@ -107,8 +107,12 @@ const productServices = {
 
     createProduct: async (formData) => {
         try {
+            const token = localStorage.getItem('admin_token');
             const data = await axiosClient.post('/products', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'Authorization': `Bearer ${token}`,
+                },
             });
             return data;
         } catch (error) {
@@ -119,8 +123,12 @@ const productServices = {
 
     updateProduct: async (id, formData) => {
         try {
+            const token = localStorage.getItem('admin_token');
             const data = await axiosClient.post(`/products/${id}?_method=PUT`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'Authorization': `Bearer ${token}`,
+                },
             });
             return data;
         } catch (error) {
